@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CivicFix — Mobile Civic Issue Reporting</title>
+  
+  <!-- Fonts: Archivo (Headers), Inter (Body), IBM Plex Mono (IDs/Tech) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800;900&family=IBM+Plex+Mono:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <!-- Leaflet CSS & JS for Interactive Map -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="theme-dark">
+
+  <!-- Top App Controller / Bar -->
+  <div class="top-bar">
+    <div class="brand">
+      <span class="brand-icon"><i data-lucide="shield-alert"></i></span>
+      <span class="brand-name">Civic<span class="highlight">Fix</span></span>
+      <span class="environment-tag">MUNICIPAL OS v2.4</span>
+    </div>
+    <div class="top-actions">
+      <button class="btn-toggle-frame" id="toggleFrameBtn" title="Toggle Mobile Phone View Frame">
+        <i data-lucide="smartphone"></i> <span class="btn-label">Mobile Frame</span>
+      </button>
+      <button class="btn-decisions" id="openDecisionsBtn">
+        <i data-lucide="git-pull-request"></i> <span>Next Steps</span> <span class="badge-dot"></span>
+      </button>
+    </div>
+  </div>
+
+  <!-- App Container (Can be framed or full) -->
+  <div class="app-viewport frame-mode" id="appViewport">
+    <div class="mobile-frame">
+      <!-- Phone Hardware Mock elements (camera notch, speaker) -->
+      <div class="phone-notch">
+        <div class="camera-lens"></div>
+        <div class="speaker-grille"></div>
+      </div>
+      <div class="phone-status-bar">
+        <span class="status-time" id="liveClock">09:41</span>
+        <div class="status-icons">
+          <i data-lucide="signal"></i>
+          <i data-lucide="wifi"></i>
+          <i data-lucide="battery-charging"></i>
+        </div>
+      </div>
+
+      <!-- App Header inside screen -->
+      <header class="app-header">
+        <div class="header-left">
+          <div class="district-badge">
+            <i data-lucide="map-pin"></i> Downtown • Sector 4
+          </div>
+        </div>
+        <div class="header-right">
+          <div class="status-pill online">
+            <span class="pulse-dot"></span> Live City Dispatch
+          </div>
+        </div>
+      </header>
+
+      <!-- MAIN SCREEN CONTENT AREA -->
+      <main class="app-main-content">
+        
+        <!-- ==================== TAB 1: HOME ==================== -->
+        <section id="tab-home" class="screen-tab active">
+          <div class="hero-card">
+            <div class="hero-content">
+              <span class="hero-tag"><i data-lucide="zap"></i> Instant AI Reporting</span>
+              <h2>Spot an issue in your neighborhood?</h2>
+              <p>Snap a photo. Our AI identifies municipal hazards, geolocates, and routes directly to city crews.</p>
+              <button class="btn-primary hero-cta" onclick="switchTab('report')">
+                <i data-lucide="camera"></i> Report Issue Now
+              </button>
+            </div>
+            <div class="hero-bg-accent"></div>
+          </div>
+
+          <!-- Impact Metrics Grid -->
+          <div class="metrics-grid">
+            <div class="metric-card">
+              <div class="metric-icon green"><i data-lucide="check-circle"></i></div>
+              <div class="metric-info">
+                <span class="metric-val" id="resolvedCount">1,284</span>
+                <span class="metric-lbl">Resolved This Month</span>
+              </div>
+            </div>
+            <div class="metric-card">
+              <div class="metric-icon cyan"><i data-lucide="clock"></i></div>
+              <div class="metric-info">
+                <span class="metric-val">4.2 hrs</span>
+                <span class="metric-lbl">Avg Response Time</span>
+              </div>
+            </div>
+            <div class="metric-card">
+              <div class="metric-icon amber"><i data-lucide="alert-triangle"></i></div>
+              <div class="metric-info">
+                <span class="metric-val" id="activeNearbyCount">18</span>
+                <span class="metric-lbl">Active Nearby</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Quick Map Teaser -->
+          <div class="section-card map-teaser-card" onclick="switchTab('map')">
+            <div class="card-header">
+              <div class="title-group">
+                <i data-lucide="map"></i>
+                <h3>Neighborhood Map</h3>
+              </div>
+              <span class="link-btn">Explore Map <i data-lucide="chevron-right"></i></span>
+            </div>
+            <div class="mini-map-preview" id="miniMapContainer">
+              <!-- Mini map SVG schematic preview fallback -->
+              <div class="schematic-map-preview">
+                <div class="grid-lines"></div>
+                <div class="pin pin-critical" style="top: 35%; left: 42%;"><i data-lucide="alert-circle"></i></div>
+                <div class="pin pin-medium" style="top: 60%; left: 68%;"><i data-lucide="trash-2"></i></div>
+                <div class="pin pin-low" style="top: 25%; left: 75%;"><i data-lucide="droplet"></i></div>
+                <div class="pin pin-high" style="top: 70%; left: 25%;"><i data-lucide="lightbulb"></i></div>
+                <div class="user-location-marker" style="top: 50%; left: 50%;">
+                  <span class="user-pulse"></span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Live Activity Feed -->
+          <div class="section-card">
+            <div class="card-header">
+              <div class="title-group">
+                <i data-lucide="activity"></i>
+                <h3>Recent City Dispatch Activity</h3>
+              </div>
+              <span class="live-indicator"><span class="pulse-dot red"></span> LIVE</span>
+            </div>
+            <div class="activity-feed" id="activityFeed">
+              <!-- Dynamic activity items populated by JS -->
+            </div>
+          </div>
+        </section>
+
+
+        <!-- ==================== TAB 2: REPORT FLOW ==================== -->
+        <section id="tab-report" class="screen-tab">
+          <!-- Step Progress Header -->
+          <div class="report-stepper-header">
+            <div class="step-item active" id="stepIndicator1">
+              <span class="step-num">1</span>
+              <span class="step-lbl">Photo</span>
+            </div>
+            <div class="step-line" id="line1"></div>
+            <div class="step-item" id="stepIndicator2">
+              <span class="step-num">2</span>
+              <span class="step-lbl">AI Scan</span>
+            </div>
+            <div class="step-line" id="line2"></div>
+            <div class="step-item" id="stepIndicator3">
+              <span class="step-num">3</span>
+              <span class="step-lbl">Details</span>
+            </div>
+            <div class="step-line" id="line3"></div>
+            <div class="step-item" id="stepIndicator4">
+              <span class="step-num">4</span>
+              <span class="step-lbl">Submit</span>
+            </div>
+          </div>
+
+          <!-- REPORT SUB-STAGE 1: PHOTO SELECTION -->
+          <div id="reportStage1" class="report-stage active">
+            <div class="stage-intro">
+              <h3>Capture or Select Issue Photo</h3>
+              <p>Choose a sample civic hazard below or upload your own image to test the AI scanner.</p>
+            </div>
+
+            <div class="sample-photos-grid">
+              <div class="sample-photo-card selected" onclick="selectSamplePhoto(this, 'pothole')">
+                <img src="https://images.unsplash.com/photo-1515162816999-a0c47dc192f7?auto=format&fit=crop&w=600&q=80" alt="Pothole">
+                <div class="photo-overlay">
+                  <span class="photo-lbl">Deep Road Pothole</span>
+                </div>
+              </div>
+              <div class="sample-photo-card" onclick="selectSamplePhoto(this, 'garbage')">
+                <img src="https://images.unsplash.com/photo-1530587191325-3db32d826c18?auto=format&fit=crop&w=600&q=80" alt="Garbage Overflow">
+                <div class="photo-overlay">
+                  <span class="photo-lbl">Overflowing Trash</span>
+                </div>
+              </div>
+              <div class="sample-photo-card" onclick="selectSamplePhoto(this, 'water')">
+                <img src="https://images.unsplash.com/photo-1585829365295-ab7cd400c167?auto=format&fit=crop&w=600&q=80" alt="Water Leak">
+                <div class="photo-overlay">
+                  <span class="photo-lbl">Gushing Water Leak</span>
+                </div>
+              </div>
+              <div class="sample-photo-card" onclick="selectSamplePhoto(this, 'streetlight')">
+                <img src="https://images.unsplash.com/photo-1509114397022-ed747cca3f65?auto=format&fit=crop&w=600&q=80" alt="Damaged Lighting">
+                <div class="photo-overlay">
+                  <span class="photo-lbl">Dark/Broken Light</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="upload-box" id="uploadDropzone">
+              <input type="file" id="customPhotoInput" accept="image/*" onchange="handleCustomPhotoUpload(event)">
+              <i data-lucide="upload-cloud"></i>
+              <span>Upload Custom Photo</span>
+              <small>JPEG, PNG up to 10MB</small>
+            </div>
+
+            <button class="btn-primary full-width mt-16" onclick="startAIScanStage()">
+              <span>Scan Photo with AI</span> <i data-lucide="sparkles"></i>
+            </button>
+          </div>
+
+          <!-- REPORT SUB-STAGE 2: SIGNATURE AI SCANNING MOMENT -->
+          <div id="reportStage2" class="report-stage">
+            <div class="stage-intro">
+              <span class="ai-badge"><i data-lucide="cpu"></i> Computer Vision Processing</span>
+              <h3>Neural Asset Scanner</h3>
+            </div>
+
+            <div class="scan-container" id="scanContainer">
+              <img id="scannedImagePreview" src="" alt="Scanning Target">
+              
+              <!-- Scanning Animation elements -->
+              <div class="scanline" id="scanLine"></div>
+              <div class="scan-grid-overlay"></div>
+              
+              <div class="scanning-hud" id="scanningHud">
+                <div class="hud-corner top-left"></div>
+                <div class="hud-corner top-right"></div>
+                <div class="hud-corner bottom-left"></div>
+                <div class="hud-corner bottom-right"></div>
+                
+                <div class="hud-log" id="hudLogText">
+                  [SYS] Initializing Vision Transformer model...
+                </div>
+              </div>
+
+              <!-- Stenciled AI Bounding Tag (Appears after scan) -->
+              <div class="ai-bounding-box" id="aiBoundingBox">
+                <div class="box-outline"></div>
+                <div class="stenciled-tag" id="aiTagLabel">
+                  <span class="tag-title">POTHOLE DETECTED</span>
+                  <span class="tag-conf" id="aiTagConf">96.4% MATCH</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- AI Reasoning & Editable Category & Priority -->
+            <div class="ai-analysis-card hidden" id="aiAnalysisResults">
+              <div class="ai-reasoning">
+                <div class="reasoning-header">
+                  <i data-lucide="brain"></i>
+                  <span>AI Detection Breakdown</span>
+                </div>
+                <p id="aiReasoningText">Detected significant pavement fracture (depth ~14cm) matching road hazard vector DB. Poses immediate risk to cyclist & vehicular traffic.</p>
+              </div>
+
+              <!-- Editable Category Chips -->
+              <div class="chip-selector-group">
+                <label>Category (Click chip to override)</label>
+                <div class="chips-container" id="categoryChips">
+                  <button class="chip active" data-cat="pothole" onclick="selectCategoryChip(this)"><i data-lucide="alert-triangle"></i> Pothole</button>
+                  <button class="chip" data-cat="garbage" onclick="selectCategoryChip(this)"><i data-lucide="trash-2"></i> Garbage</button>
+                  <button class="chip" data-cat="water" onclick="selectCategoryChip(this)"><i data-lucide="droplet"></i> Water Leak</button>
+                  <button class="chip" data-cat="streetlight" onclick="selectCategoryChip(this)"><i data-lucide="sun"></i> Streetlight</button>
+                  <button class="chip" data-cat="sidewalk" onclick="selectCategoryChip(this)"><i data-lucide="footprints"></i> Sidewalk</button>
+                </div>
+              </div>
+
+              <!-- Editable Priority Chips (Color-Coded!) -->
+              <div class="chip-selector-group">
+                <label>Priority Level (AI Recommended)</label>
+                <div class="chips-container" id="priorityChips">
+                  <button class="chip priority-chip critical active" data-prio="Critical" onclick="selectPriorityChip(this)">
+                    <span class="prio-dot red"></span> Critical (Immediate)
+                  </button>
+                  <button class="chip priority-chip high" data-prio="High" onclick="selectPriorityChip(this)">
+                    <span class="prio-dot orange"></span> High Urgency
+                  </button>
+                  <button class="chip priority-chip medium" data-prio="Medium" onclick="selectPriorityChip(this)">
+                    <span class="prio-dot amber"></span> Medium
+                  </button>
+                  <button class="chip priority-chip low" data-prio="Low" onclick="selectPriorityChip(this)">
+                    <span class="prio-dot green"></span> Low (Routine)
+                  </button>
+                </div>
+              </div>
+
+              <div class="stage-actions">
+                <button class="btn-secondary" onclick="goToReportStage(1)">Back</button>
+                <button class="btn-primary" onclick="goToReportStage(3)">Confirm & Add Location <i data-lucide="arrow-right"></i></button>
+              </div>
+            </div>
+          </div>
+
+          <!-- REPORT SUB-STAGE 3: LOCATION & NOTES -->
+          <div id="reportStage3" class="report-stage">
+            <div class="stage-intro">
+              <h3>Location & Additional Context</h3>
+              <p>Confirm the precise location on the map and add optional details for the repair crew.</p>
+            </div>
+
+            <div class="form-group">
+              <label><i data-lucide="map-pin"></i> Report Address / GPS Coordinates</label>
+              <div class="input-with-icon">
+                <input type="text" id="reportAddressInput" value="452 Elm Street, District 3, Metro City" placeholder="Enter address or tap map">
+                <button class="btn-icon-inside" title="Detect Location" onclick="detectGPSLocation()"><i data-lucide="crosshair"></i></button>
+              </div>
+            </div>
+
+            <!-- Interactive Mini Location Picker Map -->
+            <div class="mini-location-map" id="pickerMapContainer"></div>
+
+            <div class="form-group mt-16">
+              <label><i data-lucide="file-text"></i> Notes for Municipal Crew (Optional)</label>
+              <textarea id="reportNotesInput" placeholder="e.g. Deep hole near crosswalk. Hazardous for cyclists at night." rows="3"></textarea>
+            </div>
+
+            <div class="stage-actions">
+              <button class="btn-secondary" onclick="goToReportStage(2)">Back</button>
+              <button class="btn-primary" onclick="submitReportFlow()">
+                <span>Dispatch Report</span> <i data-lucide="send"></i>
+              </button>
+            </div>
+          </div>
+
+          <!-- REPORT SUB-STAGE 4: SUBMIT CONFIRMATION & RECEIPT -->
+          <div id="reportStage4" class="report-stage">
+            <div class="success-receipt-card">
+              <div class="success-icon-wrap">
+                <div class="success-checkmark"><i data-lucide="check"></i></div>
+              </div>
+              <h3>Report Successfully Logged</h3>
+              <p class="sub-text">Assigned directly to Department of Public Works.</p>
+
+              <div class="tracking-ticket-box">
+                <span class="ticket-label">OFFICIAL TRACKING ID</span>
+                <div class="ticket-id-row">
+                  <span class="mono-ticket-id" id="confirmedTicketId">#CIV-8942-X9</span>
+                  <button class="btn-copy" onclick="copyTicketID()" title="Copy Tracking ID"><i data-lucide="copy"></i></button>
+                </div>
+              </div>
+
+              <div class="receipt-details">
+                <div class="receipt-row">
+                  <span class="lbl">Detected Issue</span>
+                  <span class="val" id="receiptCategory">Pothole (Road Infrastructure)</span>
+                </div>
+                <div class="receipt-row">
+                  <span class="lbl">Priority Level</span>
+                  <span class="val badge-prio" id="receiptPriority">Critical</span>
+                </div>
+                <div class="receipt-row">
+                  <span class="lbl">Est. Response Window</span>
+                  <span class="val highlight-val"><i data-lucide="clock"></i> Next 6 Hours</span>
+                </div>
+                <div class="receipt-row">
+                  <span class="lbl">Location</span>
+                  <span class="val" id="receiptLocation">452 Elm Street, District 3</span>
+                </div>
+              </div>
+
+              <div class="receipt-actions">
+                <button class="btn-primary full-width" onclick="switchTab('my-reports')">
+                  <i data-lucide="list"></i> Track Status in My Reports
+                </button>
+                <button class="btn-secondary full-width mt-8" onclick="resetReportFlow()">
+                  <i data-lucide="plus-circle"></i> File Another Report
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+
+        <!-- ==================== TAB 3: COMMUNITY MAP ==================== -->
+        <section id="tab-map" class="screen-tab">
+          <div class="map-header-bar">
+            <div class="search-input-wrap">
+              <i data-lucide="search"></i>
+              <input type="text" id="mapSearchInput" placeholder="Search by area, category, or ticket ID..." oninput="filterMapPins()">
+            </div>
+          </div>
+
+          <!-- Color-Coded Filter Chips -->
+          <div class="map-filters-scroll">
+            <button class="filter-chip active" data-filter="all" onclick="setMapFilter(this, 'all')">All Issues</button>
+            <button class="filter-chip chip-critical" data-filter="Critical" onclick="setMapFilter(this, 'Critical')"><span class="dot red"></span> Critical</button>
+            <button class="filter-chip chip-high" data-filter="High" onclick="setMapFilter(this, 'High')"><span class="dot orange"></span> High</button>
+            <button class="filter-chip chip-medium" data-filter="Medium" onclick="setMapFilter(this, 'Medium')"><span class="dot amber"></span> Medium</button>
+            <button class="filter-chip chip-low" data-filter="Low" onclick="setMapFilter(this, 'Low')"><span class="dot green"></span> Low</button>
+          </div>
+
+          <!-- Interactive Main Map Canvas -->
+          <div class="main-map-container" id="mainMapCanvas"></div>
+
+          <!-- Collapsible Bottom Sheet / List View -->
+          <div class="map-bottom-sheet" id="mapBottomSheet">
+            <div class="sheet-handle" onclick="toggleMapBottomSheet()">
+              <div class="handle-bar"></div>
+              <span class="sheet-title" id="sheetTitleText">Nearby Community Reports (6)</span>
+            </div>
+            <div class="sheet-content" id="mapIssuesList">
+              <!-- Scrollable issue cards generated by JS -->
+            </div>
+          </div>
+        </section>
+
+
+        <!-- ==================== TAB 4: MY REPORTS ==================== -->
+        <section id="tab-my-reports" class="screen-tab">
+          <div class="tab-page-header">
+            <h3>My Submissions</h3>
+            <span class="submission-count" id="mySubmissionsBadge">3 Active</span>
+          </div>
+
+          <div class="reports-filter-tabs">
+            <button class="tab-filter-btn active" onclick="filterMyReports('all', this)">All</button>
+            <button class="tab-filter-btn" onclick="filterMyReports('active', this)">Active</button>
+            <button class="tab-filter-btn" onclick="filterMyReports('resolved', this)">Resolved</button>
+          </div>
+
+          <div class="reports-list-container" id="myReportsList">
+            <!-- Dynamic submission items with Stepper populated by JS -->
+          </div>
+        </section>
+
+      </main>
+
+      <!-- BOTTOM NAVIGATION BAR -->
+      <nav class="app-bottom-nav">
+        <button class="nav-item active" data-tab="home" onclick="switchTab('home')">
+          <i data-lucide="home"></i>
+          <span>Home</span>
+        </button>
+        <button class="nav-item" data-tab="map" onclick="switchTab('map')">
+          <i data-lucide="map"></i>
+          <span>Map</span>
+        </button>
+        <button class="nav-item nav-cta-item" data-tab="report" onclick="switchTab('report')">
+          <div class="nav-cta-btn">
+            <i data-lucide="plus"></i>
+          </div>
+          <span>Report</span>
+        </button>
+        <button class="nav-item" data-tab="my-reports" onclick="switchTab('my-reports')">
+          <i data-lucide="file-text"></i>
+          <span class="badge-count-pip" id="navBadgeCount">3</span>
+          <span>My Reports</span>
+        </button>
+      </nav>
+
+    </div>
+  </div>
+
+
+  <!-- ==================== ISSUE DETAIL MODAL ==================== -->
+  <div class="modal-overlay hidden" id="issueDetailModal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div class="modal-title-wrap">
+          <span class="modal-category-badge" id="modalCategoryBadge">Pothole</span>
+          <span class="mono-ticket-id" id="modalTicketId">#CIV-8942-X9</span>
+        </div>
+        <button class="btn-close-modal" onclick="closeIssueDetailModal()"><i data-lucide="x"></i></button>
+      </div>
+
+      <div class="modal-body" id="modalBodyContent">
+        <!-- Dynamic content injected by JS -->
+      </div>
+    </div>
+  </div>
+
+
+  <!-- ==================== DECISION CHOICES DRAWER / MODAL ==================== -->
+  <div class="modal-overlay hidden" id="decisionsModal">
+    <div class="modal-card decisions-card">
+      <div class="modal-header">
+        <div class="modal-title-wrap">
+          <i data-lucide="git-branch" class="accent-icon"></i>
+          <h3 style="font-family: 'Archivo', sans-serif;">CivicFix Next Decisions</h3>
+        </div>
+        <button class="btn-close-modal" onclick="closeDecisionsModal()"><i data-lucide="x"></i></button>
+      </div>
+
+      <div class="modal-body">
+        <p class="decisions-intro">You've explored the mobile prototype. Here are key feature directions worth deciding next for CivicFix:</p>
+
+        <div class="options-list">
+          <div class="option-card" onclick="selectDecisionOption(this, 1)">
+            <div class="opt-badge">OPTION 1</div>
+            <h4>Municipal Ops & City Worker Dispatch View</h4>
+            <p>Create the desktop dashboard interface used by municipal dispatchers to assign crews, optimize repair routes, and allocate budget.</p>
+          </div>
+
+          <div class="option-card" onclick="selectDecisionOption(this, 2)">
+            <div class="opt-badge">OPTION 2</div>
+            <h4>AI Resolution Verification System</h4>
+            <p>Implement automatic Computer Vision comparison between original report photo and repair photo uploaded by crew before closing ticket.</p>
+          </div>
+
+          <div class="option-card" onclick="selectDecisionOption(this, 3)">
+            <div class="opt-badge">OPTION 3</div>
+            <h4>Citizen Gamification & Civic Karma</h4>
+            <p>Add neighborhood leaderboards, community volunteer badges, and civic points redeemable for local public transit passes.</p>
+          </div>
+
+          <div class="option-card" onclick="selectDecisionOption(this, 4)">
+            <div class="opt-badge">OPTION 4</div>
+            <h4>SMS & WhatsApp Zero-App AI Bot</h4>
+            <p>Enable offline reporting via WhatsApp where citizens text photos and GPS drops directly to an AI messaging endpoint.</p>
+          </div>
+        </div>
+
+        <div class="decision-feedback hidden" id="decisionFeedback">
+          <i data-lucide="check-circle2"></i>
+          <span id="feedbackText">Selected Option logged!</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
